@@ -1,6 +1,6 @@
 # DataMorph
 
-DataMorph is a Streamlit app for exploring CSV data, comparing groups on equal terms, and testing predictions against a simple baseline. Its bundled examples are synthetic; it does not require an API key.
+DataMorph is a Streamlit app for exploring CSV data, comparing groups on equal terms, and testing predictions against a simple baseline. Its bundled examples are synthetic.
 
 **Live demo:**(https://datamorph-ceebn6k4idsffu8t43uzgy.streamlit.app/)
 
