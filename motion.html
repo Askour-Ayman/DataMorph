@@ -1,0 +1,132 @@
+<div id="toolsDM">
+ <button class="switchDM" role="switch" aria-checked="false"><i></i>Compact view</button>
+ <button class="openDM" aria-expanded="false">Favorites <b>0</b> ▾</button>
+ <section hidden class="menuDM" aria-label="Favorite scenarios">
+  <div><strong>Saved scenarios</strong> <button class="closeDM" aria-label="Close">×</button></div>
+  <input type="search" placeholder="Search…" aria-label="Search saved scenarios">
+  <article></article>
+  <small>Saved in this tab until you reload.</small>
+  <button class="holdDM">Hold to clear all</button>
+ </section>
+</div>
+<script>
+(()=>{
+if(window.dmMotion){window.dmMotion();return}
+const $=(s,r=document)=>r.querySelector(s), all=(s,r=document)=>[...r.querySelectorAll(s)]
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+let saved=new Map(), compact=false, timer, busy, prev='', frame, hold
+function close(){let t=$('#toolsDM');if(t){$('.menuDM',t).hidden=true;$('.openDM',t).setAttribute('aria-expanded','false')}}
+function draw(){
+ let t=$('#toolsDM');if(!t)return
+ $('.openDM b',t).textContent=saved.size
+ let out=$('article',t), query=$('input',t).value.trim().toLowerCase()
+ out.replaceChildren()
+ for(let [report,d] of [...saved].reverse()){
+  if(!report.toLowerCase().includes(query))continue
+  let row=document.createElement('details'), s=document.createElement('summary'), txt=document.createElement('pre')
+  s.textContent=d.title+' — '+d.result;txt.textContent=report
+  row.append(s,txt);out.append(row)
+ }
+ if(!out.childElementCount)out.textContent=saved.size?'No matches':'Select the heart below a scenario to save it here.'
+ $('.holdDM',t).disabled=!saved.size
+ all('.bookmark button').forEach(b=>{
+  let on=saved.has(b.parentElement.dataset.report)
+  b.setAttribute('aria-pressed',on)
+  $('span',b).textContent=on?'Remove from favorites':'Save this scenario'
+ })
+}
+function release(){
+ clearTimeout(hold)
+ all('.holdDM').forEach(b=>b.classList.remove('holding'))
+}
+function start(b){
+ if(b.disabled||b.classList.contains('holding'))return
+ b.classList.add('holding')
+ hold=setTimeout(()=>{saved.clear();release();draw()},950)
+}
+function setup(t){
+ t.dataset.ready=1
+ let sw=$('.switchDM',t),open=$('.openDM',t),panel=$('.menuDM',t),clear=$('.holdDM',t)
+ sw.setAttribute('aria-checked',compact)
+ sw.onclick=()=>{compact=!compact;document.body.classList.toggle('compactDM',compact);sw.setAttribute('aria-checked',compact)}
+ open.onclick=()=>{
+  if(!panel.hidden){close();return}
+  panel.hidden=false;open.setAttribute('aria-expanded','true')
+  panel.style.transformOrigin=(open.getBoundingClientRect().left+open.offsetWidth/2-panel.getBoundingClientRect().left)+'px top'
+  draw()
+ }
+ $('.closeDM',t).onclick=()=>{close();open.focus()}
+ $('input',t).oninput=draw
+ clear.onpointerdown=e=>{if(e.button===0){clear.setPointerCapture(e.pointerId);start(clear)}}
+ clear.onpointerup=clear.onpointercancel=clear.onblur=clear.onkeyup=release
+ clear.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)start(clear)}}
+ draw()
+}
+function finish(){
+ if(!busy)return
+ clearTimeout(timer);busy.remove();busy=null
+}
+function update(){
+ let t=$('#toolsDM')
+ if(t&&!t.dataset.ready)setup(t)
+ let mark=$('.bookmark')
+ if(mark&&(!mark.firstChild||mark.dataset.report!==prev)){
+  prev=mark.dataset.report
+  let b=document.createElement('button')
+  const heart=document.createElement("i")
+  heart.setAttribute("aria-hidden","true");heart.textContent="♥"
+  b.append(heart,document.createElement("span"))
+  b.onclick=()=>{let d=mark.dataset;if(saved.has(d.report))saved.delete(d.report);else saved.set(d.report,{title:d.title,result:d.result});draw()}
+  mark.replaceChildren(b);draw()
+ }
+ all('[role=radiogroup]').forEach(g=>{
+  let a=$('button[data-variant=segmented_control][aria-checked=true]',g)
+  if(!a)return
+  g.classList.add('gliderDM')
+  let coord=[a.offsetLeft,a.offsetTop,a.offsetWidth,a.offsetHeight]
+  if(g.dataset.coords===coord.join())return
+  g.dataset.coords=coord.join()
+  coord.forEach((v,i)=>g.style.setProperty('--'+['gx','gy','gw','gh'][i],v+'px'))
+ })
+ if(busy&&$('.summary.grid')&&!busy.dataset.done){
+  busy.dataset.done='1';clearTimeout(timer);timer=setTimeout(finish,reduce.matches?0:270)
+ }
+}
+function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update)}
+window.dmMotion=schedule
+new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-checked','data-report']})
+window.addEventListener('resize',schedule)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){release();close()}})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#toolsDM'))close()},true)
+document.addEventListener('click',e=>{
+ let b=e.target.closest('button')
+ if(!b||!b.textContent.match(/^(I choose |Compare groups)/)||busy)return
+ let r=b.getBoundingClientRect()
+ busy=document.createElement('div');busy.className='workingDM';busy.setAttribute('role','status')
+ const section=document.createElement("section"), heading=document.createElement("strong"), bar=document.createElement("div")
+ heading.textContent="Comparing groups…"
+ bar.append(document.createElement("i"))
+ section.append(heading,bar,document.createElement("aside"),document.createElement("aside"))
+ busy.append(section)
+ busy.style.setProperty('--origin',(r.left+r.width/2-innerWidth/2)+'px,'+(r.top+r.height/2-innerHeight/2)+'px')
+ document.body.append(busy);timer=setTimeout(finish,4000)
+},true)
+let last=0, x=0
+document.addEventListener('pointermove',e=>{
+ if(reduce.matches||e.pointerType!=='mouse')return
+ let card=e.target.closest('.dm .card:has(.opt)'), btn=e.target.closest('[data-testid=stBaseButton-primary]')
+ let v=Math.max(-1,Math.min(1,(e.clientX-x)/Math.max(10,e.timeStamp-last)))
+ last=e.timeStamp;x=e.clientX
+ if(card){
+  card.style.transform='perspective(850px) rotateY('+v*4+'deg)'
+  clearTimeout(card.tiltTimer);card.tiltTimer=setTimeout(()=>card.style.transform='',130)
+ }
+ if(btn){
+  let r=btn.getBoundingClientRect()
+  btn.style.transform='translate('+((x-r.left-r.width/2)*.045)+'px,'+((e.clientY-r.top-r.height/2)*.12)+'px)'
+  btn.onpointerleave=()=>btn.style.transform=''
+ }
+})
+schedule()
+})()
+</script>
