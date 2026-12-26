@@ -128,6 +128,10 @@ python tests/browser_adaptation.py
 
 Python, Streamlit, pandas, NumPy, Plotly, SciPy, and scikit-learn.
 
-## License
+## Copyright
 
-[MIT](LICENSE)
+Copyright © 2026 DataMorph Contributors.
+All rights reserved.
+
+Commercial use of new contributions requires prior
+written permission from the respective copyright holders.
